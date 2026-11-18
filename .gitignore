@@ -5,3 +5,6 @@ assets/source/
 .claude/
 __pycache__/
 *.pyc
+
+# printable QR / card (regenerate with tools/make_qr.py)
+print/
