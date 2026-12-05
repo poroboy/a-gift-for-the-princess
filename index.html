@@ -91,7 +91,15 @@
   .bg { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; }
   .bg.on { opacity: 1; }
   .bg-par { position: absolute; inset: 0; transition: transform .6s cubic-bezier(.2,.7,.3,1); }
-  .bg-fit { position: absolute; }
+  .bg-fit { position: absolute; transition: filter 2.8s ease; }
+  /* pages 1-2: the knight's world before the letter is black and white */
+  .bg-fit.mono { filter: grayscale(1) contrast(.96) brightness(1.03); }
+  .bloom-flash {
+    position: absolute; inset: 0; z-index: 7; pointer-events: none;
+    background: radial-gradient(circle at 50% 58%, rgba(255,246,222,.85), rgba(255,226,236,.35) 35%, rgba(255,255,255,0) 65%);
+    mix-blend-mode: screen; animation: bloomFlash 2.2s ease-out forwards;
+  }
+  @keyframes bloomFlash { 0% { opacity: 0; transform: scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.4); } }
   .bg-fit img { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none;
     filter: brightness(.95) contrast(.94) saturate(.95); }   /* push the painting back a touch so characters pop */
   .bg-fit.pan { animation: pan 22s ease-in-out infinite alternate; }
@@ -392,12 +400,13 @@
      idle: breathe | float | gallop ; scale: size tweak ; lift: raise feet (source px)
      x: horizontal position (0..1 of the scene) ; glows: extra glows for this page only */
   const PAGES = [
-    { scene: 'village',   pose: 'bored-sit',        text: 'กาลครั้งหนึ่ง มีอัศวินตัวเล็กๆ คนหนึ่ง ใช้ชีวิตไปวันๆ ในดินแดนที่แสนธรรมดา' },
-    { scene: 'roomDay',   pose: 'surprised-letter', text: 'จนเมื่อเดือนก่อน อัศวินได้รับข้อความแรกจากเจ้าหญิงองค์หนึ่ง' },
-    { scene: 'roomNight', pose: 'hug-letter',       text: 'ตั้งแต่วันนั้น โลกของอัศวินก็สดใสขึ้น' },
+    // pages 1-2 use the hand-drawn pencil knight in a black-and-white world; page 3 is where colour arrives
+    { scene: 'village',   pose: 'sketch-bored', mono: true, scale: 1.25, text: 'กาลครั้งหนึ่ง มีอัศวินตัวเล็กๆ คนหนึ่ง ใช้ชีวิตไปวันๆ ในดินแดนที่แสนธรรมดา' },
+    { scene: 'roomDay',   pose: 'sketch-letter', mono: true, scale: 1.12, text: 'จนเมื่อเดือนก่อน อัศวินได้รับข้อความแรกจากเจ้าหญิงองค์หนึ่ง' },
+    { scene: 'roomNight', pose: 'hug-letter', bloom: true, text: 'ตั้งแต่วันนั้น โลกของอัศวินก็สดใสขึ้น' },
     { scene: 'roomDay',   pose: 'jump-cheer', idle: 'float', lift: 50,
       glows: [{ x: .83, y: .247, r: .2, c: '255,150,170', k: 'pulse' }],
-      text: 'แล้ววันหนึ่ง อัศวินได้ข่าวว่า วันที่ 14 ธันวาคม คือวันสำคัญของเจ้าหญิง!' },
+      text: 'อัศวินได้ข่าวว่า วันที่ 14 ธันวาคม คือวันสำคัญของเจ้าหญิง!' },
     { scene: 'journey',   pose: 'pony-ride', idle: 'gallop', scale: .52, lift: 30, riding: true,
       text: 'อัศวินจึงรีบออกเดินทาง ข้ามภูเขา ข้ามป่า มุ่งหน้าไปยังปราสาทของเจ้าหญิง' },
     { scene: 'castle',    pose: 'shy',              text: 'แต่พอมาถึงหน้าปราสาท อัศวินกลับตัวเล็กลง… เจ้าหญิงช่างสูงส่ง ส่วนเขาเป็นแค่อัศวินตัวเล็กๆ คนหนึ่ง' },
@@ -477,7 +486,42 @@
       `<div class="glow ${g.k}" style="left:${g.x * 100}%;top:${g.y * 100}%;width:${g.r * f.w}px;height:${g.r * f.w}px;--c:${g.c};animation-delay:${(-Math.random() * 3).toFixed(2)}s"></div>`
     ).join('');
   }
-  function showScene(name, extraGlows) {
+  // mono: snap to black and white. bloom: start grey, then let colour flood back in with a soft flash
+  let bloomTimer = null;
+  function setColour(box, page) {
+    clearTimeout(bloomTimer);
+    const snap = on => { box.style.transition = 'none'; box.classList.toggle('mono', on); void box.offsetWidth; box.style.transition = ''; };
+    if (page.mono) { snap(true); return; }
+    if (!page.bloom || reduced) { snap(false); return; }
+    snap(true);
+    bloomTimer = setTimeout(() => { box.classList.remove('mono'); bloomFx(); }, 650);
+  }
+  function bloomFx() {
+    const f = document.createElement('div');
+    f.className = 'bloom-flash';
+    scene.appendChild(f);
+    f.addEventListener('animationend', () => f.remove());
+    const kr = actor.getBoundingClientRect(), sr = scene.getBoundingClientRect();
+    const cx = kr.left - sr.left + kr.width / 2, cy = kr.top - sr.top + kr.height * .45;
+    const colours = ['#ffd36e', '#f3a7b5', '#a9c6e8', '#c9b3e6', '#b5e3c0'];
+    for (let i = 0; i < 18; i++) {
+      const b = document.createElement('div');
+      b.className = 'burst';
+      b.innerHTML = i % 4 ? star : heart;
+      b.style.color = colours[i % colours.length];
+      const a = Math.random() * Math.PI * 2, d = 70 + Math.random() * 130;
+      b.style.left = cx + 'px'; b.style.top = cy + 'px';
+      b.style.setProperty('--dx', Math.cos(a) * d + 'px');
+      b.style.setProperty('--dy', Math.sin(a) * d + 'px');
+      b.style.animationDelay = (Math.random() * .25) + 's';
+      const z = 10 + Math.random() * 12;
+      b.style.width = b.style.height = z + 'px';
+      scene.appendChild(b);
+      b.addEventListener('animationend', () => b.remove());
+    }
+  }
+
+  function showScene(name, extraGlows, page = {}) {
     const s = SCENES[name];
     if (name !== curScene) {
       const next = slots[1 - activeSlot], prev = slots[activeSlot];
@@ -490,6 +534,7 @@
       curScene = name;
     }
     slots[activeSlot].querySelector('.glows').innerHTML = glowHTML([...(s.glows || []), ...(extraGlows || [])], fit);
+    setColour(slots[activeSlot].querySelector('.bg-fit'), page);
     const fx = s.fx || {};
     clouds.forEach(c => c.style.opacity = fx.clouds ? 1 : 0);
     back.classList.toggle('hide-sparkles', !fx.sparkles);
@@ -581,7 +626,7 @@
     const p = PAGES[i];
     if (dir) { turn.className = 'turn'; void turn.offsetWidth; turn.className = 'turn ' + (dir > 0 ? 'go' : 'back'); }
     setTimeout(() => {
-      showScene(p.scene, p.glows);
+      showScene(p.scene, p.glows, p);
       swapTo(p.pose, p);
       if (quiet) textEl.innerHTML = ''; else showText(p);
       giftSpot.toggleAttribute('hidden', !p.gift);

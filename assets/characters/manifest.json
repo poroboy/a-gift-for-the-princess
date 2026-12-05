@@ -63,5 +63,15 @@
     "w": 970,
     "h": 1198,
     "src": "pony.png"
+  },
+  "sketch-letter": {
+    "w": 305,
+    "h": 672,
+    "src": "sketches/sketch-letter.webp"
+  },
+  "sketch-bored": {
+    "w": 275,
+    "h": 572,
+    "src": "sketches/sketch-bored-screenshot.webp"
   }
 }
