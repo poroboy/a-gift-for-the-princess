@@ -8,3 +8,4 @@ __pycache__/
 
 # printable QR / card (regenerate with tools/make_qr.py)
 print/
+node_modules/

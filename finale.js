@@ -15,13 +15,25 @@
     blowMsg:   'Tap each candle, or blow them all out at once',
     blowAll:   'Blow them all out',
     endTitle:  'Happy Birthday',
-    // the closing: the knight bows and says this (each item is a line; words drift in one by one)
-    knightSays: [
-      'Happy birthday, Princess.',
-      'May all your wishes come true.',
-    ],
-    replay:    'Read again',
+    replay:    'อ่านอีกครั้ง',
   };
+
+  // Cue times in seconds follow the recording, including the pauses between thoughts.
+  const lines = [
+    [0.68, 'แฮปปี้เบิร์ดเดย์นะคะ หนู'],
+    [3.22, 'เจ้าหญิงของพี่'],
+    [5.30, 'ก็ไม่รู้ว่าจะชอบ\nของขวัญชิ้นนี้หรือเปล่า'],
+    [8.28, 'แต่ก็ตั้งใจทำอยู่นะคะ'],
+    [11.40, 'ก็ขอให้ปีนี้เป็นปีที่ดีสำหรับหนูนะ'],
+    [14.60, 'ขอให้หนูมีความสุขเยอะ ๆ'],
+    [16.52, 'ยิ้มได้ทุกวันเลยค่ะ'],
+    [18.62, 'แล้วก็ขอให้ทุกอย่าง'],
+    [20.15, 'เป็นไปตามที่หนูตั้งใจ\nหวังไว้เนาะ'],
+    [23.58, 'แล้วก็…'],
+    [24.98, 'ดีใจนะคะ'],
+    [25.95, 'ดีใจนะคะ ที่ได้รู้จักหนู'],
+    [28.65, 'จุ๊บ ๆ ♡'],
+  ];
 
   /* ---------- the gift (SVG, lid animates separately) ---------- */
   const GIFT_SVG = `
@@ -47,78 +59,29 @@
     </g>
   </svg>`;
 
-  /* ---------- the cake: two round tiers, drips, strawberries, pastel candles ---------- */
-  const CAKE = (() => {
-    const ellY = (cx, cy, rx, ry, x) => cy + ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / rx) ** 2));
-    const frontArc = (cx, cy, rx, ry) => `M${cx - rx} ${cy} A${rx} ${ry} 0 0 0 ${cx + rx} ${cy}`;
-    const drips = (cx, cy, rx, ry, xs, lens, w, fill) => xs.map((x, i) => {
-      const y = ellY(cx, cy, rx, ry, x) - 3, L = lens[i % lens.length];
-      return `<path d="M${x - w} ${y} v${L} a${w} ${w} 0 0 0 ${2 * w} 0 v${-L} Z" fill="${fill}"/>`;
-    }).join('');
-    const range = (a, b, step) => { const r = []; for (let x = a; x <= b; x += step) r.push(x); return r; };
-    const berry = (x, y, s) => `
-      <g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})">
-        <path d="M0 -8 C 7 -8 9 1 0 10 C -9 1 -7 -8 0 -8Z" fill="url(#gBerry)" stroke="#b5463f" stroke-width="1"/>
-        <g fill="#ffeeb0" stroke="none"><circle cx="-2.6" cy="-1" r=".9"/><circle cx="2.6" cy="0" r=".9"/><circle cx="0" cy="4" r=".9"/><circle cx="-.8" cy="-4.2" r=".8"/><circle cx="3" cy="-4" r=".7"/></g>
-        <path d="M-5.5 -8 Q0 -4 5.5 -8 Q2.5 -11.5 0 -9.2 Q-2.5 -11.5 -5.5 -8Z" fill="#86c46f" stroke="#5f9a4c" stroke-width=".8"/>
-        <ellipse cx="-2.6" cy="-3.5" rx="1.5" ry="2.6" fill="#fff" opacity=".35" stroke="none"/>
-      </g>`;
-    const dollop = (x, y) => `
-      <g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
-        <ellipse cx="0" cy="0" rx="7.5" ry="5" fill="#fffaf2" stroke="#e3cdb6" stroke-width="1"/>
-        <ellipse cx="0" cy="-3.5" rx="5" ry="3.6" fill="#fffaf2" stroke="#e3cdb6" stroke-width="1"/>
-        <path d="M0 -9 q2 1 1 3.5" fill="#fffaf2" stroke="#e3cdb6" stroke-width="1"/>
-        <ellipse cx="-2" cy="-4.5" rx="1.6" ry="1" fill="#fff" stroke="none"/>
-      </g>`;
-    const SPRINKLES = [[46,166,30,'#f6d77a'],[70,178,-25,'#a9c6e8'],[96,170,50,'#c5b3ec'],[150,176,-40,'#f6d77a'],
-      [176,166,20,'#b5e3c0'],[196,178,-15,'#f3a7b5'],[124,186,35,'#a9c6e8'],[58,186,-50,'#f3a7b5'],[184,188,40,'#c5b3ec']];
-    // candles: x, base y on the top tier (bigger y = nearer the front), colour
-    const CANDLES = [[108, 89, '#a9d0f0'], [132, 89, '#c5b3ec'], [96, 97, '#f7b3c2'], [120, 95, '#ffe08a'], [144, 97, '#b5e3c0']];
-    const H = 28;
-    const candle = ([x, b, c]) => `
-      <ellipse cx="${x}" cy="${b}" rx="5.5" ry="2.4" fill="#fffaf2" stroke="#e3cdb6" stroke-width=".8"/>
-      <rect x="${x - 3.2}" y="${b - H}" width="6.4" height="${H}" rx="2" fill="${c}" stroke="#b98a77" stroke-width="1"/>
-      <path d="M${x - 3.2} ${b - 21} l6.4 -3.4 M${x - 3.2} ${b - 13} l6.4 -3.4 M${x - 3.2} ${b - 5} l6.4 -3.4" stroke="#fff" stroke-width="2" opacity=".9"/>
-      <path d="M${x} ${b - H} v-5" stroke="#4a3426" stroke-width="1.6" stroke-linecap="round"/>`;
-    const berries = [.35, .95, 1.6, 2.2, 2.8].map(t => berry(120 + 78 * Math.cos(t), 141 + 13.5 * Math.sin(t), 1.15)).join('');
-    const dollops = [.65, 1.28, 1.92, 2.5].map(t => dollop(120 + 78 * Math.cos(t), 143 + 13.5 * Math.sin(t))).join('');
-    const svg = `
-    <svg viewBox="0 0 240 240" aria-hidden="true">
-      <defs>
-        <linearGradient id="gPink" x1="0" x2="1"><stop offset="0" stop-color="#eaa7aa"/><stop offset=".22" stop-color="#fbd2d0"/><stop offset=".55" stop-color="#f8c6c5"/><stop offset="1" stop-color="#e29ea2"/></linearGradient>
-        <linearGradient id="gCream" x1="0" x2="1"><stop offset="0" stop-color="#ecd7bb"/><stop offset=".25" stop-color="#fff7ea"/><stop offset=".6" stop-color="#fbeedb"/><stop offset="1" stop-color="#e6cfae"/></linearGradient>
-        <radialGradient id="gTop" cx=".45" cy=".35" r=".8"><stop offset="0" stop-color="#fffdf8"/><stop offset="1" stop-color="#f7e9d6"/></radialGradient>
-        <radialGradient id="gTopPink" cx=".45" cy=".35" r=".8"><stop offset="0" stop-color="#fde3e6"/><stop offset="1" stop-color="#f6b9c2"/></radialGradient>
-        <radialGradient id="gPlate" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6e2ec"/></radialGradient>
-        <radialGradient id="gBerry" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#ff9a8f"/><stop offset=".6" stop-color="#e5544b"/><stop offset="1" stop-color="#c63f37"/></radialGradient>
-      </defs>
-      <g stroke="#c4927f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
-        <!-- plate -->
-        <ellipse cx="120" cy="198" rx="114" ry="23" fill="url(#gPlate)" stroke="#cfc6d6"/>
-        <ellipse cx="120" cy="196" rx="98" ry="17" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/>
-        <!-- bottom tier: strawberry sponge with cream on top -->
-        <path d="M28 141 V188 A92 18 0 0 0 212 188 V141 Z" fill="url(#gPink)"/>
-        <rect x="38" y="152" width="8" height="38" rx="4" fill="#fff" opacity=".35" stroke="none"/>
-        <g stroke="none">${SPRINKLES.map(([x, y, r, c]) => `<rect x="${x - 3.5}" y="${y - 1.2}" width="7" height="2.4" rx="1.2" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`).join('')}</g>
-        <ellipse cx="120" cy="141" rx="92" ry="18" fill="url(#gTop)"/>
-        <g stroke="none">${drips(120, 141, 92, 18, range(34, 206, 15), [9, 15, 6, 12, 18, 8, 13, 10, 16, 7, 12, 9], 5.2, '#fffaf3')}</g>
-        <path d="${frontArc(120, 141, 92, 18)}" fill="none" stroke="#fffaf3" stroke-width="7"/>
-        <!-- top tier: vanilla with pink glaze -->
-        <path d="M66 93 V139 A54 11 0 0 0 174 139 V93 Z" fill="url(#gCream)"/>
-        <rect x="73" y="104" width="6" height="32" rx="3" fill="#fff" opacity=".45" stroke="none"/>
-        <ellipse cx="120" cy="93" rx="54" ry="11" fill="url(#gTopPink)"/>
-        <g stroke="none">${drips(120, 93, 54, 11, range(70, 170, 11), [7, 12, 5, 10, 14, 6, 9, 11, 8, 13], 4.2, '#f6b3bd')}</g>
-        <path d="${frontArc(120, 93, 54, 11)}" fill="none" stroke="#f6b3bd" stroke-width="5"/>
-        <ellipse cx="104" cy="90" rx="16" ry="3.2" fill="#fff" opacity=".45" stroke="none"/>
-        ${dollops}
-        ${berries}
-        ${CANDLES.map(candle).join('')}
-      </g>
-    </svg>`;
-    // where each flame sits (percent of the cake box)
-    const wicks = CANDLES.map(([x, b]) => ({ x: x / 240 * 100, y: (b - H - 5) / 240 * 100, z: b }));
-    return { svg, wicks };
-  })();
+  // The poster and projected wick coordinates come from the same 3D camera.
+  const wicks = [{"x":33.0544,"y":20.0287},{"x":41.318,"y":16.0599},{"x":50,"y":12.0147},{"x":58.682,"y":16.0599},{"x":66.9456,"y":20.0287}];
+  let model;
+  function startCake() {
+    try {
+      if (model === undefined) model = window.PrincessCake?.mount(els.cake, els.flames, reduced) || null;
+      model?.start();
+    } catch (e) {
+      console.warn('3D cake unavailable, using the rendered cake.', e);
+      model?.stop();
+      model = null;
+      els.cake.querySelector('canvas').hidden = true;
+      els.cake.querySelector('img').hidden = false;
+      els.flames.forEach((f,i) => {
+        f.style.left = wicks[i].x + '%';
+        f.style.top = wicks[i].y + '%';
+      });
+    }
+  }
+  function setLight(value) {
+    root.style.setProperty('--light', value);
+    model?.light(value);
+  }
 
   const STAR = '<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="currentColor" d="M12 0c.6 6.4 5.6 11.4 12 12-6.4.6-11.4 5.6-12 12-.6-6.4-5.6-11.4-12-12C6.4 11.4 11.4 6.4 12 0z"/></svg>';
   const HEART = '<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>';
@@ -137,7 +100,10 @@
       <canvas class="f-confetti"></canvas>
       <div class="f-stage">
         <div class="f-gift" role="button" aria-label="Open the gift">${GIFT_SVG}<div class="f-rays"></div></div>
-        <div class="f-cake">${CAKE.svg}</div>
+        <div class="f-cake">
+          <img class="cake-model" src="assets/cake.webp" alt="เค้กสตรอว์เบอร์รีสองชั้นประดับมงกุฎทองพร้อมป้าย Happy Birthday Princess Lin">
+          <canvas class="cake-model" hidden role="img" aria-label="เค้กสตรอว์เบอร์รีสองชั้นพร้อมป้าย Happy Birthday Princess Lin ลากซ้ายขวาเพื่อหมุน"></canvas>
+        </div>
         <div class="f-kwrap">
           <img class="f-knight" alt="" draggable="false">
         </div>
@@ -146,12 +112,34 @@
         <h2 class="f-title"></h2>
         <p class="f-sub"></p>
         <p class="f-msg"></p>
-        <div class="f-speech" aria-live="polite"></div>
+        <section class="letter" hidden>
+          <button class="letter-open" type="button">
+            <svg viewBox="0 0 146 92" aria-hidden="true">
+              <rect x="13" y="8" width="120" height="76" rx="6" fill="#f5d6a9" stroke="#b67941" stroke-width="2"/>
+              <path d="M15 81 68 38Q73 34 78 38L131 81Q130 84 126 84H20Q16 84 15 81Z" fill="#ffedcc" stroke="#c6955e" stroke-width="1.6"/>
+              <path d="M14 12Q15 8 20 8H126Q131 8 132 12L79 54Q73 59 67 54Z" fill="#fff7e7" stroke="#c6955e" stroke-width="1.6"/>
+              <path d="M22 16 73 55 124 16" fill="none" stroke="#edcb94" stroke-dasharray="3 3"/>
+              <circle cx="73" cy="51" r="15" fill="#8c283a"/>
+              <circle cx="73" cy="49" r="14" fill="#c64b58" stroke="#eb7b78" stroke-width="2"/>
+              <path d="M73 57C57 47 68 39 73 46C78 39 89 47 73 57" fill="#ffe0a1"/>
+              <path fill="#fffded" d="M12 18 15 27 24 30 15 33 12 42 9 33 0 30 9 27ZM132 50 135 58 143 61 135 64 132 72 129 64 121 61 129 58Z"/>
+            </svg>
+            <span lang="en">A message from the little knight</span>
+            <small>แตะเปิดจดหมายเพื่อฟังเสียง</small>
+          </button>
+          <div class="letter-player" hidden>
+            <div class="letter-rule" aria-hidden="true">♥</div>
+            <div class="f-speech" aria-live="polite" aria-atomic="true"></div>
+            <div class="letter-progress" aria-hidden="true"><i></i></div>
+            <button class="f-btn solid letter-toggle" type="button">หยุดชั่วคราว</button>
+          </div>
+          <audio preload="none" src="assets/letter.mp3"></audio>
+        </section>
         <button class="f-hold" hidden aria-label="Press and hold to make a wish">
           <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="45"/><circle class="prog" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="283"/></svg>🙏
         </button>
         <button class="f-btn f-blowall" hidden></button>
-        <button class="f-btn solid f-replay" hidden></button>
+        <button class="f-btn f-replay" hidden></button>
         <p class="f-note"></p>
       </div>`;
     document.querySelector('.page').appendChild(root);
@@ -161,17 +149,19 @@
       cake: q('.f-cake'), knight: q('.f-knight'), kwrap: q('.f-kwrap'), speech: q('.f-speech'), title: q('.f-title'), sub: q('.f-sub'),
       msg: q('.f-msg'), hold: q('.f-hold'), prog: q('.f-hold .prog'), blowAll: q('.f-blowall'),
       replay: q('.f-replay'), note: q('.f-note'), canvas: q('.f-confetti'),
+      letter: q('.letter'), envelope: q('.letter-open'), player: q('.letter-player'),
+      voice: q('audio'), toggle: q('.letter-toggle'), progress: q('.letter-progress i'),
     };
     els.blowAll.textContent = TEXT.blowAll;
     els.replay.textContent = TEXT.replay;
     // flames sit on each wick; back candles first so front ones overlap them
-    els.flames = CAKE.wicks.map((w, i) => {
+    els.flames = wicks.map((w, i) => {
       const f = document.createElement('button');
       f.className = 'flame unlit';
       f.setAttribute('aria-label', 'Blow out candle ' + (i + 1));
       f.style.left = w.x + '%';
       f.style.top = w.y + '%';
-      f.style.zIndex = w.z;
+      f.style.zIndex = Math.round(w.y);
       f.innerHTML = '<div class="flame-in"></div>';
       f.addEventListener('click', () => { if (state === 'blow') extinguish(i); });
       els.cake.appendChild(f);
@@ -185,6 +175,7 @@
     });
     els.knight.addEventListener('animationend', e => { if (e.animationName === 'kJump') els.knight.classList.remove('jump'); });
     setupHold();
+    setupLetter();
   }
 
   /* ---------- helpers ---------- */
@@ -235,25 +226,115 @@
     }
   }
 
-  /* ---------- the knight speaks: words drift in one by one, line after line, then stay ---------- */
-  async function speak(lines, run) {
-    if (run !== running) return;
-    els.speech.innerHTML = '';
-    els.speech.classList.add('show');
-    let n = 0;
-    for (const line of lines) {
-      const row = document.createElement('div');
-      line.split(' ').forEach((w, i) => {
-        if (i) row.appendChild(document.createTextNode(' '));
-        const s = document.createElement('span');
-        s.textContent = w;
-        s.style.animationDelay = (reduced ? 0 : .15 + n++ * .16) + 's';
-        row.appendChild(s);
-      });
-      n += 2;   // a short pause between lines
-      els.speech.appendChild(row);
+  /* ---------- the knight's letter ---------- */
+  let cue = -1, voiceFrame = 0;
+  function letterPose(pose) {
+    els.knight.src = opts.charDir + pose + '.webp';
+    if (!reduced) els.knight.animate(
+      [{ opacity: .45, transform: 'scale(.96)' }, { opacity: 1, transform: 'scale(1)' }],
+      { duration: 380, easing: 'ease-out' }
+    );
+  }
+  function caption(words) {
+    const line = document.createElement('span');
+    line.textContent = words;
+    els.speech.replaceChildren(line);
+  }
+  function syncLetter() {
+    const { voice, progress } = els;
+    if (state !== 'listening') return;
+    const fraction = voice.duration ? voice.currentTime / voice.duration : 0;
+    progress.style.transform = 'scaleX(' + fraction + ')';
+    let next = -1;
+    while (next + 1 < lines.length && lines[next + 1][0] <= voice.currentTime) next++;
+    if (next !== cue) {
+      cue = next;
+      if (cue >= 0) caption(lines[cue][1]);
+      if (cue === lines.length - 1 && !reduced) hearts(els.knight);
     }
-    await wait(600 + n * 160);
+  }
+  function setupLetter() {
+    const { voice, envelope, toggle, player } = els;
+    function frame() {
+      syncLetter();
+      if (!voice.paused && state === 'listening') voiceFrame = requestAnimationFrame(frame);
+    }
+    function failed() {
+      if (state !== 'listening') return;
+      state = 'failed';
+      caption('เปิดเสียงไม่ได้ ลองอีกครั้งนะ');
+      toggle.textContent = 'ลองฟังอีกครั้ง';
+    }
+    function play() {
+      if (state !== 'listening') {
+        if (voice.error) voice.load();
+        if (voice.currentTime) voice.currentTime = 0;
+        letterPose('hug-letter');
+        cue = -1;
+        els.speech.replaceChildren();
+        els.progress.style.transform = 'scaleX(0)';
+      }
+      state = 'listening';
+      const run = running;
+      // Keep play inside the original touch/click, including on mobile Safari.
+      voice.play().catch(e => {
+        if (run === running && e.name !== 'AbortError') failed();
+      });
+    }
+    envelope.addEventListener('click', async () => {
+      if (state !== 'sealed') return;
+      if (!reduced) {
+        const c = centerOf(envelope.querySelector('svg'));
+        burstAt(c.x, c.y, 12);
+      }
+      const run = running;
+      play();
+      if (window.StoryProps?.open('mail') && !reduced) {
+        envelope.classList.add('unsealing');
+        await wait(690);
+        if (run !== running) return;
+      }
+      window.StoryProps?.stop();
+      envelope.classList.remove('unsealing');
+      envelope.hidden = true;
+      player.hidden = false;
+      toggle.focus({ preventScroll: true });
+    });
+    toggle.addEventListener('click', () => {
+      if (voice.paused) play();
+      else voice.pause();
+    });
+    voice.addEventListener('play', () => {
+      toggle.textContent = 'หยุดชั่วคราว';
+      cancelAnimationFrame(voiceFrame);
+      frame();
+    });
+    voice.addEventListener('pause', () => {
+      cancelAnimationFrame(voiceFrame);
+      if (state === 'listening') toggle.textContent = 'ฟังต่อ';
+    });
+    voice.addEventListener('error', failed);
+    voice.addEventListener('ended', () => {
+      if (state !== 'listening') return;
+      state = 'signed';
+      letterPose('bow');
+      els.progress.style.transform = 'scaleX(1)';
+      caption('สุขสันต์วันเกิดนะ เจ้าหญิง\nจากอัศวินตัวเล็ก ๆ ♡');
+      toggle.textContent = 'ฟังอีกครั้ง';
+      if (!reduced) hearts(els.knight);
+    });
+  }
+  async function presentLetter(run) {
+    model?.stop();
+    root.classList.add('closing');
+    els.kwrap.classList.add('solo');
+    els.knight.classList.add('show');
+    await wait(1050);
+    if (run !== running) return;
+    state = 'sealed';
+    els.letter.hidden = els.replay.hidden = false;
+    window.StoryProps?.show('mail',els.envelope);
+    confetti(48, root.clientWidth * .5, root.clientHeight * .1, Math.PI * 2, 380);
   }
 
   /* ---------- confetti (small canvas system) ---------- */
@@ -301,16 +382,28 @@
     root.hidden = false;
     anim(root, [{ opacity: 0 }, { opacity: 1 }], { duration: 500 });
 
+    if (opts.letterOnly) {
+      els.gift.style.visibility = 'hidden';
+      return presentLetter(run);
+    }
+
     // 1) she already tapped the gift on the last page: it comes forward and opens straight away
     state = 'gift';
+    const gift3D = window.StoryProps?.show('gift',els.gift);
     await anim(els.gift, [{ transform: 'translateY(40%) scale(.3)', opacity: 0 },
                           { transform: 'translateY(-4%) scale(1.06)', opacity: 1, offset: .7 },
                           { transform: 'none', opacity: 1 }], { duration: 750, easing: 'cubic-bezier(.3,.8,.4,1)' });
-    await wait(250);
+    startCake();
+    await wait(gift3D ? 700 : 250);
     if (run !== running) return;
     await anim(els.gift, [{ transform: 'rotate(0)' }, { transform: 'rotate(-6deg) scale(1.04)' }, { transform: 'rotate(6deg) scale(1.04)' }, { transform: 'rotate(0)' }],
       { duration: 360, easing: 'ease-in-out', fill: 'none' });
 
+    if (gift3D) {
+      window.StoryProps.open('gift');
+      await wait(575);
+      if (run !== running) return;
+    }
     const gc = centerOf(els.gift);
     anim(els.lid, [{ transform: 'none', opacity: 1 }, { transform: 'translate(-30%, -160%) rotate(-38deg)', opacity: 0 }],
       { duration: 800, easing: 'cubic-bezier(.2,.7,.4,1)' });
@@ -320,19 +413,22 @@
     burstAt(gc.x, gc.y - gc.r.height * .1, 16);
     confetti(70, gc.x, gc.y, Math.PI * .7, 700);
     await wait(450);
-    anim(els.box, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(30%) scale(.9)', opacity: 0 }], { duration: 700, easing: 'ease-in' });
+    anim(gift3D ? els.gift : els.box, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(30%) scale(.9)', opacity: 0 }], { duration: 700, easing: 'ease-in' });
     await anim(els.cake, [{ transform: 'translateY(35%) scale(.55)', opacity: 0 },
                           { transform: 'translateY(-3%) scale(1.04)', opacity: 1, offset: .75 },
                           { transform: 'none', opacity: 1 }], { duration: 1000, easing: 'cubic-bezier(.3,.8,.4,1)' });
     if (run !== running) return;
 
+    els.gift.style.visibility = 'hidden';
+    window.StoryProps?.stop();
     // evening falls, candles light one by one
     root.classList.add('dark');
+    model?.night(true);
     root.style.setProperty('--light', 0);
     await wait(500);
     for (const [i, f] of els.flames.entries()) {
       f.classList.remove('unlit'); f.classList.add('lit-in');
-      root.style.setProperty('--light', (i + 1) / els.flames.length);
+      setLight((i + 1) / els.flames.length);
       await wait(260);
     }
     if (run !== running) return;
@@ -409,6 +505,7 @@
     if (state !== 'blow') return;
     els.blowAll.hidden = true;
     // a gust sweeps across: every flame leans, then they go out left to right
+    model?.freeze();
     els.flames.forEach(f => f.classList.add('gust'));
     await wait(260);
     const order = els.flames.map((f, i) => i).sort((a, b) => parseFloat(els.flames[a].style.left) - parseFloat(els.flames[b].style.left));
@@ -419,10 +516,11 @@
   function extinguish(i) {
     const f = els.flames[i];
     if (!f || f.classList.contains('out')) return;
+    model?.freeze();
     f.classList.remove('tappable');
     f.classList.add('out');
     const left = els.flames.filter(x => !x.classList.contains('out')).length;
-    root.style.setProperty('--light', left / els.flames.length);
+    setLight(left / els.flames.length);
     for (let k = 0; k < 3; k++) {
       const s = document.createElement('div');
       s.className = 'smoke';
@@ -446,6 +544,7 @@
     await wait(700);
     if (run !== running) return;
     root.classList.remove('dark');
+    model?.night(false);
     root.classList.add('end');
     const W = root.clientWidth, H = root.clientHeight;
     confetti(120, W * .2, H * .62, Math.PI * .55, 1050);
@@ -460,24 +559,23 @@
     await anim(els.cake, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(6%) scale(.92)' }], { duration: 700, easing: 'ease-in' });
     if (run !== running) return;
     say(els.title, '');   // free the space at the bottom for the knight's words
-    els.kwrap.classList.add('solo');
-    els.knight.classList.add('show');
-    await wait(900);
-    await speak(TEXT.knightSays, run);
-    if (run !== running) return;
-    confetti(90, W * .5, H * .1, Math.PI * 2, 380);
-    els.replay.hidden = false;
+    await presentLetter(run);
   }
 
   /* ---------- reset / close ---------- */
   function reset() {
+    model?.stop();
     state = 'idle';
-    root.classList.remove('dark', 'wishing', 'end');
+    cancelAnimationFrame(voiceFrame);
+    els.voice.pause();
+    els.letter.hidden = els.player.hidden = true;
+    els.envelope.hidden = false;
+    els.gift.style.visibility = '';
+    root.classList.remove('dark', 'wishing', 'end', 'closing');
     root.style.setProperty('--light', 0);
     root.style.setProperty('--veil', 0);
     [els.gift, els.lid, els.box, els.cake, els.rays, els.title].forEach(e => e.getAnimations().forEach(a => a.cancel()));
     els.kwrap.classList.remove('solo');
-    els.speech.classList.remove('show');
     els.speech.textContent = '';
     els.flames.forEach(f => { f.className = 'flame unlit'; });
     els.knight.classList.remove('show', 'jump');

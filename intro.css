@@ -176,3 +176,31 @@
 @media (prefers-reduced-motion: reduce) {
   .book-wrap, .seal, .seal::before, .bookmark, .in-hint, .gold, .in-glow { animation: none; }
 }
+
+/* The original seal remains the accessible hit target, even with the mesh displayed. */
+.prop-model { position: absolute; pointer-events: none; display: block; }
+.book-wrap.prop-live .book { opacity: 0 !important; }
+.book-wrap.prop-live .prop-model {
+  width: 150%; height: 150%; left: -25%; top: -25%;
+  filter: drop-shadow(3px 18px 16px #72233b59) drop-shadow(0 4px 3px #5a081d44);
+}
+.book-wrap.prop-live:has(.seal:focus-visible:not(.broken)) { outline: 2px dotted #aa4c67; outline-offset: 5px; }
+.book { width: min(74vw, 310px, 47dvh); }
+.music-button {
+  position: absolute; z-index: 40; top: max(12px,env(safe-area-inset-top)); right: 13px;
+  display: grid; place-items: center; width: 43px; height: 43px;
+  background: linear-gradient(#fffcf3ed,#ffe4daed); color: #8b3548;
+  border: 1px solid #fdf4d4; border-radius: 50%; cursor: pointer;
+  box-shadow: 0 3px 9px #62203c25, inset 0 0 0 3px #fff8e0aa, inset 0 0 0 4px #c990514f;
+}
+.music-button[hidden],.music-button[aria-pressed="true"] .quiet { display: none; }
+.music-button svg { width: 21px; height: 21px; }
+.music-button:active { transform: scale(.94); }
+
+@media (max-height: 660px) {
+  .intro { gap: 7.5vh; }
+  .bookmark { bottom: -10%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .book, .book-cover, .intro.leaving { transition:none; }
+}

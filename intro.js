@@ -161,9 +161,11 @@
     return new Promise(resolve => {
       const open = async () => {
         els.seal.removeEventListener('click', open);
+        window.StoryProps?.open('book');
         await breakSeal();
         await openBook();
         root.hidden = true;
+        window.StoryProps?.stop();
         resolve();
       };
       els.seal.addEventListener('click', open);
@@ -176,6 +178,7 @@
     onReveal = opts.onReveal || null;
     els.bg.src = opts.bg || '';
     root.hidden = false;
+    window.StoryProps?.show('book', els.wrap, els.book.classList.contains('open'));
     root.classList.remove('leaving');
     els.wrap.animate([{ opacity: 0, transform: 'translateY(30px) scale(.92)' }, { opacity: 1, transform: 'none' }],
       { duration: reduced ? 1 : 900, easing: 'cubic-bezier(.3,.8,.4,1)' });
@@ -185,6 +188,7 @@
   // going back from the story's cover page: the opening plays in reverse —
   // zoom out of the page, the cover closes, the ribbon and the seal come back
   async function back(opts = {}) {
+    if (reduced) return show(opts);
     if (!root) build();
     reset();
     onReveal = opts.onReveal || null;
@@ -200,6 +204,7 @@
     els.hint.style.opacity = '0';
     els.wrap.style.animation = 'none';
     root.hidden = false;
+    window.StoryProps?.show('book', els.wrap, els.book.classList.contains('open'));
     root.classList.remove('leaving');
     root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced ? 1 : 450 });
     void els.book.offsetWidth;
