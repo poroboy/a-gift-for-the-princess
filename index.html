@@ -292,10 +292,85 @@
   @media (prefers-reduced-motion: reduce) {
     .cloud, #next { animation: none; }
   }
+  .page.waiting > :not(#midnight, .music-button) { visibility: hidden; }
+  #midnight {
+    position: absolute; inset: 0; z-index: 35; text-align: center;
+    color: #fff5dc; text-shadow: 0 2px 9px #241336;
+    background: linear-gradient(#211539d9, #483054b8 47%, #9c527647 80%, #29173388),
+      #352346 url('assets/scenes/bg-castle.webp') center / cover;
+  }
+  #midnight:not([hidden]) { display: grid; place-content: center; padding-bottom: 15%; }
+  #midnight svg { width: min(42vw, 176px, 30vh); margin: auto; color: #ffe6a1; }
+  #midnight h1 { font: 600 clamp(21px, 6vw, 29px) Cinzel, serif; margin: 0; }
+  #midnight p { margin: 10px 0 22px; font-weight: 600; }
+  #remaining {
+    display: flex; align-items: start; justify-content: center; color: #ffe9b2;
+    font: 500 clamp(36px, 12vw, 54px)/1.1 Fredoka, sans-serif;
+  }
+  #remaining span { width: 1.78em; }
+  #remaining small { display: block; font: 600 14px Mali, sans-serif; color: #fff5dc; margin-top: 6px; }
+  #midnight footer { margin-top: 32px; font-size: 14px; }
+  @media (prefers-reduced-motion: no-preference) {
+    #midnight .stars { animation: twinkle 2s ease-in-out infinite alternate; }
+    @keyframes twinkle { to { opacity: .4; } }
+    #midnight.reveal { animation: dawn .95s ease-in forwards; }
+    @keyframes dawn { to { opacity: 0; transform: scale(1.08); } }
+  }
 </style>
 </head>
 <body>
 <main class="page" id="page">
+  <section id="midnight" hidden>
+    <svg viewBox="0 0 180 110" fill="currentColor" aria-hidden="true">
+      <path d="M99 14a38 38 0 1 0 30 56A39 39 0 0 1 99 14"/>
+      <g class="stars">
+        <path id="spark" d="M0 -10Q1 -1 7 0Q1 1 0 10Q-1 1 -7 0Q-1 -1 0 -10" transform="translate(116 39)"/>
+        <use href="#spark" transform="translate(-64 35) scale(.8)"/>
+        <use href="#spark" transform="translate(86 50) scale(.55)"/>
+        <circle cx="140" cy="25" r="2"/><circle cx="49" cy="30" r="1.5"/><circle cx="120" cy="94" r="1.5"/>
+      </g>
+    </svg>
+    <h1>For Princess Lin</h1>
+    <p>อีกไม่นาน นิทานของหลินจะเริ่มแล้ว</p>
+    <div id="remaining" role="timer">
+      <span><bdi></bdi><small>ชั่วโมง</small></span>:
+      <span><bdi></bdi><small>นาที</small></span>:
+      <span><bdi></bdi><small>วินาที</small></span>
+    </div>
+    <footer>✦　เที่ยงคืน 14 ธันวาคม　✦</footer>
+  </section>
+  <script>
+    (() => {
+      const target = Date.parse('2026-12-14T00:00:00+07:00');
+      const curtain = document.getElementById('midnight');
+      if (Date.now() >= target) return curtain.remove();
+      const digits = curtain.querySelectorAll('bdi');
+      const page = curtain.parentElement;
+      page.classList.add('waiting');
+      curtain.hidden = false;
+      let timer;
+      function tick() {
+        clearTimeout(timer);
+        const ms = target - Date.now();
+        const seconds = Math.max(0, Math.ceil(ms / 1000));
+        [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+          .forEach((n, i) => digits[i].textContent = String(n).padStart(2, '0'));
+        if (ms > 0) {
+          timer = setTimeout(tick, (ms - 1) % 1000 + 1);
+          return;
+        }
+        document.removeEventListener('visibilitychange', tick);
+        window.removeEventListener('pageshow', tick);
+        page.classList.remove('waiting');
+        curtain.classList.add('reveal');
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) curtain.remove();
+        else setTimeout(() => curtain.remove(), 960);
+      }
+      document.addEventListener('visibilitychange', tick);
+      window.addEventListener('pageshow', tick);
+      tick();
+    })();
+  </script>
   <div class="demo-bar" role="group" aria-label="ตัวเลือกเดโม">
     <button data-amp="0">นิ่ง</button>
     <button data-amp="1" aria-pressed="true">เบา</button>
